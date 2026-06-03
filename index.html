@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ứng dụng Xem Video 360°</title>
+    <title>Ứng dụng Xem Video 360° - Thế giới động vật hoang dã</title>
     <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
     <style>
         /* Giao diện nút bấm điều khiển và yêu cầu quyền cảm biến */
@@ -49,8 +49,8 @@
 <body>
 
     <div id="permission-overlay">
-        <h2>Trải nghiệm Video 360°</h2>
-        <p>Ứng dụng cần quyền truy cập cảm biến chuyển động để xoay video theo điện thoại của bạn.</p>
+        <h2>Trải nghiệm Động Vật Hoang Dã 360°</h2>
+        <p>Ứng dụng cần quyền truy cập cảm biến chuyển động để xoay video khi bạn di chuyển điện thoại.</p>
         <button id="start-btn">Bắt đầu & Cho phép cảm biến</button>
     </div>
 
@@ -101,7 +101,7 @@
                         if (permissionState === 'granted') {
                             initApp();
                         } else {
-                            alert("Bạn đã từ chối quyền cảm biến. Bạn vẫn có thể dùng ngón tay vuốt để xem.");
+                            alert("Bạn đã từ chối quyền cảm biến. Bạn vẫn có thể dùng ngón tay vuốt màn hình để xoay góc nhìn.");
                             initApp();
                         }
                     })
