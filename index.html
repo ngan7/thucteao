@@ -2,35 +2,41 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Ứng dụng Xem Video 360° iOS OK</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Wildlife VR 360° App</title>
     <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
     <style>
         body { margin: 0; overflow: hidden; background-color: #000; }
         
-        /* Giao diện nút bấm điều khiển */
+        /* Cụm nút điều khiển */
         #ui-container {
             position: absolute;
-            bottom: 30px;
+            bottom: 40px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 999;
-            display: none; /* Chỉ hiện sau khi tải xong video */
+            display: none; /* Chỉ hiển thị khi người dùng bấm kích hoạt ứng dụng */
+            gap: 15px;
         }
         
         button {
-            padding: 15px 30px;
-            background-color: rgba(0, 0, 0, 0.8);
+            padding: 15px 25px;
+            background-color: rgba(0, 0, 0, 0.85);
             color: #fff;
             border: 2px solid #fff;
             border-radius: 30px;
             cursor: pointer;
             font-weight: bold;
-            font-size: 16px;
+            font-size: 14px;
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* Màn hình chờ tải và xin quyền cảm biến (Bảo mật iOS) */
+        #vr-btn {
+            background-color: #ff5722;
+            border-color: #ff5722;
+        }
+
+        /* Màn hình chờ bắt buộc để mở khóa âm thanh & cảm biến iOS */
         #overlay {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -42,142 +48,104 @@
             align-items: center;
             color: white;
             text-align: center;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
             padding: 20px;
             box-sizing: border-box;
         }
 
-        #status {
-            font-size: 16px;
-            margin-bottom: 20px;
-            color: #ccc;
-        }
-
-        /* Hiệu ứng xoay vòng lúc chờ tải */
-        .spinner {
-            border: 4px solid rgba(255,255,255,0.1);
-            width: 40px; height: 40px;
-            border-radius: 50%;
-            border-left-color: #fff;
-            animation: spin 1s linear infinite;
-            margin-bottom: 20px;
-        }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #status { font-size: 15px; margin-bottom: 25px; color: #aaa; max-width: 80%; }
     </style>
 </head>
 <body>
 
     <div id="overlay">
-        <h3 style="margin-bottom: 5px;">Thế Giới Động Vật 360°</h3>
-        <p id="status">Đang tải video vào bộ nhớ đệm (0%)...</p>
-        <div id="spinner" class="spinner"></div>
-        <button id="start-btn" style="display: none;">Bắt đầu trải nghiệm</button>
+        <h2 style="margin-bottom: 5px; color: #fff;">Wildlife VR 360°</h2>
+        <p id="status">Bấm nút bên dưới để mở khóa trình xem video và cấp quyền cảm biến di động.</p>
+        <button id="start-btn">KÍCH HOẠT XEM VIDEO</button>
     </div>
 
     <div id="ui-container">
         <button id="play-pause-btn">Tạm dừng</button>
+        <button id="vr-btn">Chế độ kính VR 🕶️</button>
     </div>
 
     <a-scene loading-screen="enabled: false" vr-mode-ui="enabled: true">
         <a-assets>
             <video id="video360" 
+                   src="assets/Best of Wild Animals in VR 2021 - Wildlife in 360 VR.mp4"
                    preload="auto" 
                    crossorigin="anonymous" 
                    loop="true" 
-                   webkit-playsinline 
-                   playsinline>
+                   muted="false"
+                   autoplay="false"
+                   webkit-playsinline="true" 
+                   playsinline="true">
             </video>
         </a-assets>
 
         <a-videosphere src="#video360" rotation="0 -90 0"></a-videosphere>
 
-        <a-camera look-controls="magicWindowTrackingEnabled: true; touchEnabled: true; pointerLockEnabled: false"></a-camera>
+        <a-camera id="cam" look-controls="magicWindowTrackingEnabled: true; touchEnabled: true"></a-camera>
     </a-scene>
 
     <script>
         const video = document.getElementById('video360');
         const overlay = document.getElementById('overlay');
-        const statusText = document.getElementById('status');
-        const spinner = document.getElementById('spinner');
         const startBtn = document.getElementById('start-btn');
         const uiContainer = document.getElementById('ui-container');
         const playPauseBtn = document.getElementById('play-pause-btn');
+        const vrBtn = document.getElementById('vr-btn');
+        const sceneEl = document.querySelector('a-scene');
 
-        // ĐƯỜNG DẪN VIDEO CỦA BẠN TRÊN GITHUB
-        const videoUrl = 'assets/Best of Wild Animals in VR 2021 - Wildlife in 360 VR.mp4';
-
-        // BƯỚC 1: Dùng XHR để tải trước video, tránh việc iOS bị đen màn hình do nghẽn luồng
-        const xhr = new XMLHttpRequest();
-        xhr.open('GET', videoUrl, true);
-        xhr.responseType = 'blob';
-
-        xhr.onprogress = function(e) {
-            if (e.lengthComputable) {
-                const percentComplete = Math.round((e.loaded / e.total) * 100);
-                statusText.innerText = `Đang tải video vào bộ nhớ đệm (${percentComplete}%)...`;
-            } else {
-                statusText.innerText = "Đang tải video dữ liệu lớn...";
-            }
-        };
-
-        xhr.onload = function() {
-            if (this.status === 200) {
-                // Tạo một đường dẫn ảo (Blob URL) để đánh lừa trình duyệt Safari phát trực tiếp
-                const myBlob = this.response;
-                const vidUrl = URL.createObjectURL(myBlob);
-                video.src = vidUrl;
-                
-                // Chuẩn bị xong, hiện nút bắt đầu cho người dùng bấm
-                spinner.style.display = 'none';
-                statusText.innerText = "Tải video thành công! Bấm nút bên dưới để cấp quyền xoay cho iPhone.";
-                startBtn.style.display = 'block';
-            } else {
-                statusText.innerText = "Lỗi không thể tải file video. Kiểm tra lại tên file trong thư mục assets.";
-            }
-        };
-
-        xhr.onerror = function() {
-            statusText.innerText = "Lỗi kết nối. Hãy chắc chắn bạn đã tải video lên đúng thư mục assets.";
-        };
-
-        // Bắt đầu quá trình tải ngầm
-        xhr.send();
-
-        // BƯỚC 2: Xử lý kích hoạt cảm biến con quay hồi chuyển trên iPhone (Bắt buộc từ iOS 13+)
+        // Lắng nghe sự kiện click từ người dùng nhằm bẻ gãy bộ lọc chặn video của iOS
         startBtn.addEventListener('click', function () {
+            
+            // Bước 1: Yêu cầu quyền truy cập con quay hồi chuyển (Chỉ áp dụng từ iOS 13 trở lên)
             if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-                // Lệnh đặc chủng xin quyền truy cập Gyroscope của Apple
                 DeviceOrientationEvent.requestPermission()
                     .then(permissionState => {
                         if (permissionState === 'granted') {
-                            runApp();
+                            startVideoPlayback();
                         } else {
-                            alert("Bạn từ chối quyền cảm biến, ứng dụng sẽ chuyển sang chế độ vuốt tay.");
-                            runApp();
+                            alert("Bạn từ chối cảm biến. Ứng dụng sẽ chuyển sang chế độ vuốt màn hình.");
+                            startVideoPlayback();
                         }
                     })
                     .catch(err => {
-                        console.error(err);
-                        runApp();
+                        console.error("Lỗi cảm biến: ", err);
+                        startVideoPlayback();
                     });
             } else {
-                // Nếu là Android hoặc thiết bị khác, chạy luôn không cần xin quyền
-                runApp();
+                // Đối với Android hoặc Máy tính không cần xin quyền chủ động
+                startVideoPlayback();
             }
         });
 
-        function runApp() {
+        function startVideoPlayback() {
+            // Ẩn màn hình chờ và hiện thanh công cụ điều khiển
             overlay.style.display = 'none';
-            uiContainer.style.display = 'block';
+            uiContainer.style.display = 'flex';
             
-            // Ép iPhone kích hoạt luồng phát video qua hành vi chạm của người dùng
-            video.play().catch(e => {
-                console.log("Safari yêu cầu bấm nút Play lại: ", e);
+            // Ép buộc luồng video chạy trực tiếp bằng tương tác thực tế từ ngón tay người dùng
+            video.play().then(() => {
+                console.log("Video đang phát mượt mà.");
+            }).catch(error => {
+                console.error("Trình duyệt chặn luồng phát: ", error);
+                // Biện pháp dự phòng: Nếu bị lỗi chặn phát âm thanh, ép phát ở dạng tắt tiếng trước
+                video.muted = true;
+                video.play();
+                playPauseBtn.innerText = "Bật âm thanh";
             });
         }
 
-        // BƯỚC 3: Xử lý nút bấm Tạm dừng / Phát tiếp khi đang xem
+        // Quản lý trạng thái nút bấm Phát / Tạm dừng
         playPauseBtn.addEventListener('click', function () {
+            if (video.muted) {
+                video.muted = false;
+                playPauseBtn.innerText = "Tạm dừng";
+                return;
+            }
+
             if (video.paused) {
                 video.play();
                 playPauseBtn.innerText = "Tạm dừng";
@@ -185,6 +153,11 @@
                 video.pause();
                 playPauseBtn.innerText = "Phát Video";
             }
+        });
+
+        // Kích hoạt chia đôi màn hình VR cho kính thực tế ảo
+        vrBtn.addEventListener('click', function () {
+            sceneEl.enterVR();
         });
     </script>
 </body>
