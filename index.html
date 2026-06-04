@@ -1,164 +1,91 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Wildlife VR 360° App</title>
-    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
-    <style>
-        body { margin: 0; overflow: hidden; background-color: #000; }
-        
-        /* Cụm nút điều khiển */
-        #ui-container {
-            position: absolute;
-            bottom: 40px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 999;
-            display: none; /* Chỉ hiển thị khi người dùng bấm kích hoạt ứng dụng */
-            gap: 15px;
-        }
-        
-        button {
-            padding: 15px 25px;
-            background-color: rgba(0, 0, 0, 0.85);
-            color: #fff;
-            border: 2px solid #fff;
-            border-radius: 30px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 14px;
-            -webkit-tap-highlight-color: transparent;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>360 Video Player</title>
 
-        #vr-btn {
-            background-color: #ff5722;
-            border-color: #ff5722;
-        }
+<script src="https://cdn.jsdelivr.net/npm/three@0.124.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/panolens@0.12.1/build/panolens.min.js"></script>
 
-        /* Màn hình chờ bắt buộc để mở khóa âm thanh & cảm biến iOS */
-        #overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: #111;
-            z-index: 10000;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            color: white;
-            text-align: center;
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            padding: 20px;
-            box-sizing: border-box;
-        }
+<style>
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
 
-        #status { font-size: 15px; margin-bottom: 25px; color: #aaa; max-width: 80%; }
-    </style>
+#container {
+    width: 100%;
+    height: 100%;
+}
+
+#btn {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 999;
+    padding: 10px 20px;
+    background: #2196F3;
+    color: white;
+    border: none;
+    border-radius: 10px;
+}
+</style>
 </head>
 <body>
 
-    <div id="overlay">
-        <h2 style="margin-bottom: 5px; color: #fff;">Wildlife VR 360°</h2>
-        <p id="status">Bấm nút bên dưới để mở khóa trình xem video và cấp quyền cảm biến di động.</p>
-        <button id="start-btn">KÍCH HOẠT XEM VIDEO</button>
-    </div>
+<button id="btn">Bật cảm biến</button>
+<div id="container"></div>
 
-    <div id="ui-container">
-        <button id="play-pause-btn">Tạm dừng</button>
-        <button id="vr-btn">Chế độ kính VR 🕶️</button>
-    </div>
+<script>
+const container = document.querySelector('#container');
 
-    <a-scene loading-screen="enabled: false" vr-mode-ui="enabled: true">
-        <a-assets>
-            <video id="video360" 
-                   src="assets/Best of Wild Animals in VR 2021 - Wildlife in 360 VR.mp4"
-                   preload="auto" 
-                   crossorigin="anonymous" 
-                   loop="true" 
-                   muted="false"
-                   autoplay="false"
-                   webkit-playsinline="true" 
-                   playsinline="true">
-            </video>
-        </a-assets>
+// Video 360
+const video = document.createElement('video');
+video.src = 'video360.mp4'; // thay bằng video của bạn
+video.crossOrigin = 'anonymous';
+video.loop = true;
+video.muted = false;
+video.setAttribute('playsinline', true);
 
-        <a-videosphere src="#video360" rotation="0 -90 0"></a-videosphere>
+// Tạo panorama video
+const panorama = new PANOLENS.VideoPanorama(video);
 
-        <a-camera id="cam" look-controls="magicWindowTrackingEnabled: true; touchEnabled: true"></a-camera>
-    </a-scene>
+const viewer = new PANOLENS.Viewer({
+    container: container,
+    controlBar: true,
+    autoHideControlBar: false
+});
 
-    <script>
-        const video = document.getElementById('video360');
-        const overlay = document.getElementById('overlay');
-        const startBtn = document.getElementById('start-btn');
-        const uiContainer = document.getElementById('ui-container');
-        const playPauseBtn = document.getElementById('play-pause-btn');
-        const vrBtn = document.getElementById('vr-btn');
-        const sceneEl = document.querySelector('a-scene');
+viewer.add(panorama);
 
-        // Lắng nghe sự kiện click từ người dùng nhằm bẻ gãy bộ lọc chặn video của iOS
-        startBtn.addEventListener('click', function () {
-            
-            // Bước 1: Yêu cầu quyền truy cập con quay hồi chuyển (Chỉ áp dụng từ iOS 13 trở lên)
-            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-                DeviceOrientationEvent.requestPermission()
-                    .then(permissionState => {
-                        if (permissionState === 'granted') {
-                            startVideoPlayback();
-                        } else {
-                            alert("Bạn từ chối cảm biến. Ứng dụng sẽ chuyển sang chế độ vuốt màn hình.");
-                            startVideoPlayback();
-                        }
-                    })
-                    .catch(err => {
-                        console.error("Lỗi cảm biến: ", err);
-                        startVideoPlayback();
-                    });
-            } else {
-                // Đối với Android hoặc Máy tính không cần xin quyền chủ động
-                startVideoPlayback();
-            }
-        });
+// Bật cảm biến trên iPhone
+document.getElementById("btn").addEventListener("click", async () => {
 
-        function startVideoPlayback() {
-            // Ẩn màn hình chờ và hiện thanh công cụ điều khiển
-            overlay.style.display = 'none';
-            uiContainer.style.display = 'flex';
-            
-            // Ép buộc luồng video chạy trực tiếp bằng tương tác thực tế từ ngón tay người dùng
-            video.play().then(() => {
-                console.log("Video đang phát mượt mà.");
-            }).catch(error => {
-                console.error("Trình duyệt chặn luồng phát: ", error);
-                // Biện pháp dự phòng: Nếu bị lỗi chặn phát âm thanh, ép phát ở dạng tắt tiếng trước
-                video.muted = true;
+    if (
+        typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function"
+    ) {
+        try {
+            const permission =
+                await DeviceOrientationEvent.requestPermission();
+
+            if (permission === "granted") {
                 video.play();
-                playPauseBtn.innerText = "Bật âm thanh";
-            });
+                document.getElementById("btn").style.display = "none";
+            }
+        } catch (e) {
+            alert("Không cấp quyền cảm biến");
         }
+    } else {
+        video.play();
+        document.getElementById("btn").style.display = "none";
+    }
 
-        // Quản lý trạng thái nút bấm Phát / Tạm dừng
-        playPauseBtn.addEventListener('click', function () {
-            if (video.muted) {
-                video.muted = false;
-                playPauseBtn.innerText = "Tạm dừng";
-                return;
-            }
+});
+</script>
 
-            if (video.paused) {
-                video.play();
-                playPauseBtn.innerText = "Tạm dừng";
-            } else {
-                video.pause();
-                playPauseBtn.innerText = "Phát Video";
-            }
-        });
-
-        // Kích hoạt chia đôi màn hình VR cho kính thực tế ảo
-        vrBtn.addEventListener('click', function () {
-            sceneEl.enterVR();
-        });
-    </script>
 </body>
 </html>
